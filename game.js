@@ -1,4 +1,3 @@
-// Fallback config so play.html works even if opened directly
 const savedData = sessionStorage.getItem('gonowcraft_config');
 const config = savedData
   ? JSON.parse(savedData)
@@ -25,10 +24,10 @@ document.getElementById('party-code-display').addEventListener('click', (e) => {
   alert('Party ID copied to clipboard!');
 });
 
-// Global click-to-lock function called directly by #pause-hint
+// Direct click-to-lock handler
 window.lockGameMouse = function () {
   const pauseHint = document.getElementById('pause-hint');
-  pauseHint.style.display = 'none';
+  if (pauseHint) pauseHint.style.display = 'none';
 
   const target = renderer ? renderer.domElement : document.body;
   if (target && target.requestPointerLock) {
@@ -38,7 +37,7 @@ window.lockGameMouse = function () {
         promise.catch(() => {});
       }
     } catch (err) {
-      console.warn('PointerLock unavailable, using drag-to-look mode.');
+      console.warn('PointerLock fallback active');
     }
   }
 };
@@ -52,37 +51,8 @@ function updatePlayerListUI() {
   listEl.innerHTML = 'Players:<br>' + names.join('<br>');
 }
 
-// --- NETWORK CALLBACKS ---
-network = new NetworkManager(config, {
-  onReady: (shouldGenerateTerrain) => initEngine(shouldGenerateTerrain),
-  getSerializedWorld: () => world.getSerializedWorld(),
-  getExistingPlayers: () => {
-    const list = [];
-    world.remotePlayers.forEach((val, id) => list.push({ id, username: val.username, color: val.color }));
-    return list;
-  },
-  onWorldSync: (blocks) => world.loadSerializedWorld(blocks),
-  onPlayerJoined: (id, username, color) => {
-    world.spawnRemotePlayer(id, username, color);
-    updatePlayerListUI();
-  },
-  onPlayerMoved: (id, pos, yaw, username, color) => {
-    world.updateRemotePlayer(id, pos, yaw, username, color);
-  },
-  onBlockUpdate: (data) => {
-    if (data.action === 'add') world.addBlock(data.x, data.y, data.z, data.blockType, false);
-    if (data.action === 'remove') world.removeBlock(data.x, data.y, data.z, false);
-  },
-  onPlayerLeft: (id) => {
-    world.removeRemotePlayer(id);
-    updatePlayerListUI();
-  }
-});
-
-network.init();
-
-// --- ENGINE INITIALIZATION ---
-function initEngine(generateTerrain) {
+// --- 1. INITIALIZE 3D ENGINE IMMEDIATELY ---
+function initEngine() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
   scene.fog = new THREE.Fog(0x87ceeb, 20, 65);
@@ -97,17 +67,45 @@ function initEngine(generateTerrain) {
   dirLight.position.set(30, 50, 20);
   scene.add(dirLight);
 
+  network = new NetworkManager(config, {
+    onReady: (shouldGenerateTerrain) => {
+      if (shouldGenerateTerrain) {
+        world.buildProceduralWorld();
+      }
+    },
+    getSerializedWorld: () => world.getSerializedWorld(),
+    getExistingPlayers: () => {
+      const list = [];
+      world.remotePlayers.forEach((val, id) => list.push({ id, username: val.username, color: val.color }));
+      return list;
+    },
+    onWorldSync: (blocks) => world.loadSerializedWorld(blocks),
+    onPlayerJoined: (id, username, color) => {
+      world.spawnRemotePlayer(id, username, color);
+      updatePlayerListUI();
+    },
+    onPlayerMoved: (id, pos, yaw, username, color) => {
+      world.updateRemotePlayer(id, pos, yaw, username, color);
+    },
+    onBlockUpdate: (data) => {
+      if (data.action === 'add') world.addBlock(data.x, data.y, data.z, data.blockType, false);
+      if (data.action === 'remove') world.removeBlock(data.x, data.y, data.z, false);
+    },
+    onPlayerLeft: (id) => {
+      world.removeRemotePlayer(id);
+      updatePlayerListUI();
+    }
+  });
+
   world = new VoxelWorld(scene, network);
-  if (generateTerrain) {
-    world.buildProceduralWorld();
-  }
+  network.init();
 
   updatePlayerListUI();
   setupControls();
   animate();
 }
 
-// --- CONTROLS & RAYCASTING ---
+// --- 2. CONTROLS & RAYCASTING ---
 const keys = {};
 function setupControls() {
   window.addEventListener('keydown', (e) => {
@@ -116,8 +114,8 @@ function setupControls() {
       const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
       const slots = document.querySelectorAll('.slot');
       slots.forEach((s) => s.classList.remove('selected'));
-      slots[idx].classList.add('selected');
-      player.selectedBlock = slots[idx].dataset.block;
+      slots.item(idx).classList.add('selected');
+      player.selectedBlock = slots.item(idx).dataset.block;
     }
   });
   window.addEventListener('keyup', (e) => (keys[e.code] = false));
@@ -153,8 +151,8 @@ function setupControls() {
     raycaster.far = 6;
 
     const hits = raycaster.intersectObjects(world.getBlockMeshes());
-    if (hits.length > 0) {
-      const hit = hits[0];
+    const hit = hits.at(0);
+    if (hit) {
       const { x, y, z } = hit.object.userData;
       if (e.button === 0) {
         world.removeBlock(x, y, z, true);
@@ -175,7 +173,7 @@ function setupControls() {
   });
 }
 
-// --- COLLISION & PHYSICS ---
+// --- 3. COLLISION & PHYSICS ---
 function checkCollision(px, py, pz) {
   const minX = Math.floor(px - 0.3);
   const maxX = Math.floor(px + 0.3);
@@ -242,7 +240,7 @@ function updatePhysics(dt) {
     `${Math.round(player.pos.x)}, ${Math.round(player.pos.y)}, ${Math.round(player.pos.z)}`;
 }
 
-// --- MAIN LOOP ---
+// --- 4. MAIN LOOP ---
 let worldTime = 0;
 let lastSyncTime = 0;
 let prevTime = performance.now();
@@ -277,3 +275,6 @@ function animate() {
 
   renderer.render(scene, camera);
 }
+
+// Start the game immediately
+initEngine();
