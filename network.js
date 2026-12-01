@@ -13,6 +13,12 @@ class NetworkManager {
       return;
     }
 
+    if (typeof Peer === 'undefined') {
+      alert('Multiplayer library (PeerJS) could not load. Falling back to SOLO mode.');
+      this.callbacks.onReady(true);
+      return;
+    }
+
     this.peer = new Peer();
 
     this.peer.on('open', (id) => {
@@ -26,7 +32,7 @@ class NetworkManager {
         this.setupConnection(conn);
 
         conn.on('open', () => {
-          this.callbacks.onReady(false); // Wait for host world blocks
+          this.callbacks.onReady(false);
           conn.send({
             type: 'join',
             username: this.config.username,
@@ -42,6 +48,7 @@ class NetworkManager {
     });
 
     this.peer.on('error', (err) => {
+      console.error('PeerJS error:', err);
       alert('Multiplayer Connection Error: ' + err.type);
     });
   }
@@ -49,11 +56,9 @@ class NetworkManager {
   setupConnection(conn) {
     conn.on('data', (data) => {
       if (data.type === 'join' && this.isHost) {
-        // Send full world snapshot to joining player
         const blocks = this.callbacks.getSerializedWorld();
         conn.send({ type: 'world_sync', blocks });
 
-        // Register newcomer
         this.callbacks.onPlayerJoined(conn.peer, data.username, data.color);
         this.broadcast({
           type: 'player_joined',
@@ -62,7 +67,6 @@ class NetworkManager {
           color: data.color
         }, conn.peer);
 
-        // Send existing players + host to newcomer
         const existing = this.callbacks.getExistingPlayers();
         existing.forEach((p) => {
           if (p.id !== conn.peer) {
