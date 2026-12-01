@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoNOWCraft - Playing</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+
+  <div id="hud">
+    <div id="top-bar">
+      <div class="panel">
+        <div>Mode: <strong id="hud-mode">SOLO</strong></div>
+        <div id="party-info" style="display:none; margin-top:4px;">
+          Party ID: <span id="party-code-display" title="Click to copy">Generating...</span>
+        </div>
+        <div id="player-list" style="margin-top: 6px; font-size: 0.8rem; color: #ccc;"></div>
+        <button class="btn-leave" onclick="window.location.href='index.html'">Leave World</button>
+      </div>
+
+      <div class="panel">
+        <div>Cycle: <span id="hud-time">☀️ Day</span></div>
+        <div>XYZ: <span id="hud-coords">0, 0, 0</span></div>
+      </div>
+    </div>
+
+    <div id="crosshair">+</div>
+
+    <div id="pause-hint">
+      <h3>Click to Lock Mouse & Play</h3>
+      <p style="font-size: 0.85rem; color: #ccc; margin-top: 6px;">Press ESC anytime to unlock cursor</p>
+    </div>
+
+    <div id="health-bar">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️ (20/20)</div>
+
+    <div id="hotbar">
+      <div class="slot selected" data-block="grass" style="background: #4caf50;">1<br>Grass</div>
+      <div class="slot" data-block="dirt" style="background: #795548;">2<br>Dirt</div>
+      <div class="slot" data-block="stone" style="background: #9e9e9e;">3<br>Stone</div>
+      <div class="slot" data-block="wood" style="background: #8d6e63;">4<br>Wood</div>
+      <div class="slot" data-block="planks" style="background: #d7ccc8; color:#222;">5<br>Planks</div>
+    </div>
+  </div>
+
+  <!-- Load Network Manager first, then Voxel Game Engine -->
+  <script src="network.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
