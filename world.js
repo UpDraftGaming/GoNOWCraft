@@ -7,32 +7,35 @@ const BLOCK_COLORS = {
   planks: 0xd7ccc8
 };
 
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const materials = {};
-for (const [type, hex] of Object.entries(BLOCK_COLORS)) {
-  materials[type] = new THREE.MeshLambertMaterial({ color: hex });
-}
-
 class VoxelWorld {
   constructor(scene, network) {
     this.scene = scene;
     this.network = network;
     this.worldBlocks = new Map();
     this.remotePlayers = new Map();
+
+    this.boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    this.edgeGeo = new THREE.EdgesGeometry(this.boxGeo);
+    this.edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 });
+
+    this.materials = {};
+    for (const [type, hex] of Object.entries(BLOCK_COLORS)) {
+      this.materials[type] = new THREE.MeshLambertMaterial({ color: hex });
+    }
   }
 
   buildProceduralWorld() {
-    const radius = 18;
+    const radius = 16;
     for (let x = -radius; x <= radius; x++) {
       for (let z = -radius; z <= radius; z++) {
-        const height = Math.floor(Math.sin(x * 0.15) * 2 + Math.cos(z * 0.15) * 2) + 4;
+        const height = Math.floor(Math.sin(x * 0.18) * 2 + Math.cos(z * 0.18) * 2) + 4;
         for (let y = 0; y <= height; y++) {
           let type = 'stone';
           if (y === height) type = 'grass';
           else if (y >= height - 2) type = 'dirt';
           this.addBlock(x, y, z, type, false);
         }
-        if (Math.random() < 0.02 && Math.abs(x) > 3 && Math.abs(z) > 3) {
+        if (Math.random() < 0.025 && Math.abs(x) > 3 && Math.abs(z) > 3) {
           this.spawnTree(x, height + 1, z);
         }
       }
@@ -55,9 +58,14 @@ class VoxelWorld {
     const key = `${x},${y},${z}`;
     if (this.worldBlocks.has(key)) return;
 
-    const mesh = new THREE.Mesh(boxGeo, materials[type] || materials.grass);
+    const mesh = new THREE.Mesh(this.boxGeo, this.materials[type] || this.materials.grass);
     mesh.position.set(x, y, z);
     mesh.userData = { x, y, z, type };
+
+    // Crisp voxel block outline
+    const outline = new THREE.LineSegments(this.edgeGeo, this.edgeMat);
+    mesh.add(outline);
+
     this.scene.add(mesh);
     this.worldBlocks.set(key, { type, mesh });
 
@@ -100,7 +108,6 @@ class VoxelWorld {
     });
   }
 
-  // --- REMOTE PLAYERS & NAMETAGS ---
   createNameTagSprite(username) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
