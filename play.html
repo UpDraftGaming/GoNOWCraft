@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoNOWCraft - Playing</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cloudflare.com"></script>
-  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <canvas id="game-canvas" style="position:fixed; inset:0; width:100vw; height:100vh; z-index:1;"></canvas>
@@ -40,8 +38,46 @@
     </div>
   </div>
 
-  <script src="network.js"></script>
-  <script src="world.js"></script>
-  <script src="game.js"></script>
+  <script>
+    // Loads scripts sequentially with automatic CDN fallbacks
+    function loadScript(urls) {
+      return new Promise((resolve, reject) => {
+        let idx = 0;
+        function tryNext() {
+          if (idx >= urls.length) return reject(new Error('Failed: ' + urls));
+          const s = document.createElement('script');
+          s.src = urls[idx++];
+          s.onload = resolve;
+          s.onerror = tryNext;
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+    }
+
+    (async () => {
+      try {
+        await loadScript([
+          'https://jsdelivr.net',
+          'https://unpkg.com',
+          'https://cloudflare.com'
+        ]);
+        await loadScript([
+          'https://jsdelivr.net',
+          'https://unpkg.com'
+        ]).catch(() => console.warn('PeerJS optional in SOLO mode'));
+
+        await loadScript(['network.js']);
+        await loadScript(['world.js']);
+        await loadScript(['game.js']);
+      } catch (err) {
+        document.body.innerHTML =
+          '<div style="color:white;padding:30px;font-family:sans-serif;">' +
+          '<h2>All CDNs blocked by browser/network</h2>' +
+          '<p>Download <b>three.min.js</b> into your GitHub repo folder so it loads locally with zero internet CDNs.</p>' +
+          '</div>';
+      }
+    })();
+  </script>
 </body>
 </html>
