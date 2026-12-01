@@ -5,6 +5,8 @@ if (!savedData) {
 const config = JSON.parse(savedData);
 
 let scene, camera, renderer, network, world;
+let isPointerLocked = false;
+let isDraggingLook = false;
 
 const player = {
   username: config.username,
@@ -105,29 +107,58 @@ function setupControls() {
   const canvas = renderer.domElement;
   const pauseHint = document.getElementById('pause-hint');
 
-  canvas.addEventListener('click', () => canvas.requestPointerLock());
-  pauseHint.addEventListener('click', () => canvas.requestPointerLock());
+  function tryLockPointer() {
+    pauseHint.style.display = 'none';
+    if (canvas.requestPointerLock) {
+      const promise = canvas.requestPointerLock();
+      if (promise && promise.catch) {
+        promise.catch(() => {
+          console.warn('Pointer lock blocked by browser/iframe. Drag-look fallback active.');
+        });
+      }
+    }
+  }
+
+  canvas.addEventListener('click', () => {
+    if (!isPointerLocked) tryLockPointer();
+  });
+  pauseHint.addEventListener('click', tryLockPointer);
 
   document.addEventListener('pointerlockchange', () => {
-    pauseHint.style.display = document.pointerLockElement === canvas ? 'none' : 'block';
+    isPointerLocked = document.pointerLockElement === canvas;
+    pauseHint.style.display = isPointerLocked ? 'none' : 'block';
   });
 
+  // Fallback if pointerlockerror fires
+  document.addEventListener('pointerlockerror', () => {
+    pauseHint.style.display = 'none';
+  });
+
+  // Mouse look (supports both Pointer Lock AND Drag-Look fallback)
   document.addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement !== canvas) return;
+    if (!isPointerLocked && !isDraggingLook) return;
     player.yaw -= e.movementX * 0.0025;
     player.pitch -= e.movementY * 0.0025;
     player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, player.pitch));
   });
 
-  window.addEventListener('mousedown', (e) => {
-    if (document.pointerLockElement !== canvas) return;
+  window.addEventListener('mouseup', () => {
+    isDraggingLook = false;
+  });
+
+  // Mining & Building Raycast
+  canvas.addEventListener('mousedown', (e) => {
+    if (!isPointerLocked) {
+      isDraggingLook = true;
+    }
+
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
     raycaster.far = 6;
 
     const hits = raycaster.intersectObjects(world.getBlockMeshes());
     if (hits.length > 0) {
-      const hit = hits;
+      const hit = hits[0];
       const { x, y, z } = hit.object.userData;
       if (e.button === 0) {
         world.removeBlock(x, y, z, true);
