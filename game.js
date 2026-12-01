@@ -1,8 +1,8 @@
+// Fallback config so play.html works even if opened directly
 const savedData = sessionStorage.getItem('gonowcraft_config');
-if (!savedData) {
-  window.location.href = 'index.html';
-}
-const config = JSON.parse(savedData);
+const config = savedData
+  ? JSON.parse(savedData)
+  : { username: 'Crafter', skinColor: '#3b82f6', mode: 'SOLO', hostId: '' };
 
 let scene, camera, renderer, network, world;
 let isPointerLocked = false;
@@ -24,6 +24,24 @@ document.getElementById('party-code-display').addEventListener('click', (e) => {
   navigator.clipboard.writeText(e.target.innerText);
   alert('Party ID copied to clipboard!');
 });
+
+// Global click-to-lock function called directly by #pause-hint
+window.lockGameMouse = function () {
+  const pauseHint = document.getElementById('pause-hint');
+  pauseHint.style.display = 'none';
+
+  const target = renderer ? renderer.domElement : document.body;
+  if (target && target.requestPointerLock) {
+    try {
+      const promise = target.requestPointerLock();
+      if (promise && typeof promise.catch === 'function') {
+        promise.catch(() => {});
+      }
+    } catch (err) {
+      console.warn('PointerLock unavailable, using drag-to-look mode.');
+    }
+  }
+};
 
 function updatePlayerListUI() {
   const listEl = document.getElementById('player-list');
@@ -106,29 +124,9 @@ function setupControls() {
 
   const pauseHint = document.getElementById('pause-hint');
 
-  function lockPointer() {
-    pauseHint.style.display = 'none';
-    const target = document.body;
-    if (target.requestPointerLock) {
-      const res = target.requestPointerLock();
-      if (res && typeof res.catch === 'function') {
-        res.catch(() => {});
-      }
-    }
-  }
-
-  pauseHint.addEventListener('click', (e) => {
-    e.stopPropagation();
-    lockPointer();
-  });
-
   document.addEventListener('pointerlockchange', () => {
-    isPointerLocked = document.pointerLockElement === document.body;
+    isPointerLocked = Boolean(document.pointerLockElement);
     pauseHint.style.display = isPointerLocked ? 'none' : 'block';
-  });
-
-  document.addEventListener('pointerlockerror', () => {
-    pauseHint.style.display = 'none';
   });
 
   document.addEventListener('mousemove', (e) => {
@@ -143,11 +141,10 @@ function setupControls() {
   });
 
   window.addEventListener('mousedown', (e) => {
-    // Ignore clicks on top HUD buttons
-    if (e.target.closest('.panel')) return;
+    if (e.target.closest('.panel') || e.target.closest('#pause-hint')) return;
 
     if (!isPointerLocked) {
-      lockPointer();
+      window.lockGameMouse();
       isDraggingLook = true;
     }
 
@@ -157,7 +154,7 @@ function setupControls() {
 
     const hits = raycaster.intersectObjects(world.getBlockMeshes());
     if (hits.length > 0) {
-      const hit = hits;
+      const hit = hits[0];
       const { x, y, z } = hit.object.userData;
       if (e.button === 0) {
         world.removeBlock(x, y, z, true);
