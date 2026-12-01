@@ -104,37 +104,33 @@ function setupControls() {
   });
   window.addEventListener('keyup', (e) => (keys[e.code] = false));
 
-  const canvas = renderer.domElement;
   const pauseHint = document.getElementById('pause-hint');
 
-  function tryLockPointer() {
+  function lockPointer() {
     pauseHint.style.display = 'none';
-    if (canvas.requestPointerLock) {
-      const promise = canvas.requestPointerLock();
-      if (promise && promise.catch) {
-        promise.catch(() => {
-          console.warn('Pointer lock blocked by browser/iframe. Drag-look fallback active.');
-        });
+    const target = document.body;
+    if (target.requestPointerLock) {
+      const res = target.requestPointerLock();
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {});
       }
     }
   }
 
-  canvas.addEventListener('click', () => {
-    if (!isPointerLocked) tryLockPointer();
+  pauseHint.addEventListener('click', (e) => {
+    e.stopPropagation();
+    lockPointer();
   });
-  pauseHint.addEventListener('click', tryLockPointer);
 
   document.addEventListener('pointerlockchange', () => {
-    isPointerLocked = document.pointerLockElement === canvas;
+    isPointerLocked = document.pointerLockElement === document.body;
     pauseHint.style.display = isPointerLocked ? 'none' : 'block';
   });
 
-  // Fallback if pointerlockerror fires
   document.addEventListener('pointerlockerror', () => {
     pauseHint.style.display = 'none';
   });
 
-  // Mouse look (supports both Pointer Lock AND Drag-Look fallback)
   document.addEventListener('mousemove', (e) => {
     if (!isPointerLocked && !isDraggingLook) return;
     player.yaw -= e.movementX * 0.0025;
@@ -146,9 +142,12 @@ function setupControls() {
     isDraggingLook = false;
   });
 
-  // Mining & Building Raycast
-  canvas.addEventListener('mousedown', (e) => {
+  window.addEventListener('mousedown', (e) => {
+    // Ignore clicks on top HUD buttons
+    if (e.target.closest('.panel')) return;
+
     if (!isPointerLocked) {
+      lockPointer();
       isDraggingLook = true;
     }
 
@@ -158,7 +157,7 @@ function setupControls() {
 
     const hits = raycaster.intersectObjects(world.getBlockMeshes());
     if (hits.length > 0) {
-      const hit = hits[0];
+      const hit = hits;
       const { x, y, z } = hit.object.userData;
       if (e.button === 0) {
         world.removeBlock(x, y, z, true);
