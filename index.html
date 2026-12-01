@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoNOWCraft - Lobby</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="landing-body">
+
+  <div class="logo">GoNOWCraft</div>
+  <p class="subtitle">Browser Voxel Survival & PeerJS Multiplayer Parties</p>
+
+  <div class="card-container">
+    
+    <div class="card">
+      <h2>1. Player Identity & Skin</h2>
+      <label for="username-input">Username</label>
+      <input type="text" id="username-input" placeholder="Enter your username..." maxlength="16" value="Crafter" />
+
+      <label>Select Character Skin</label>
+      <div class="skin-grid" id="skin-selector">
+        <div class="skin-btn active" data-color="#3b82f6" style="background: #3b82f6;" title="Steve Blue"></div>
+        <div class="skin-btn" data-color="#22c55e" style="background: #22c55e;" title="Creeper Green"></div>
+        <div class="skin-btn" data-color="#ef4444" style="background: #ef4444;" title="Redstone Red"></div>
+        <div class="skin-btn" data-color="#a855f7" style="background: #a855f7;" title="Enderman Purple"></div>
+        <div class="skin-btn" data-color="#eab308" style="background: #eab308;" title="Gold Armor"></div>
+        <div class="skin-btn" data-color="#ec4899" style="background: #ec4899;" title="Axolotl Pink"></div>
+        <div class="skin-btn" data-color="#06b6d4" style="background: #06b6d4;" title="Diamond Cyan"></div>
+        <div class="skin-btn" data-color="#f97316" style="background: #f97316;" title="Magma Orange"></div>
+      </div>
+      <p style="font-size: 0.8rem; color: #aaa;">
+        Controls: WASD to Move, SPACE to Jump, Left Click to Mine, Right Click to Place, 1-5 for Blocks.
+      </p>
+    </div>
+
+    <!-- Game Modes -->
+    <div class="card">
+      <h2>2. Select Game Mode</h2>
+      <button class="action-btn btn-solo" id="btn-play-solo">Play SOLO Survival</button>
+
+      <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+
+      <button class="action-btn btn-host" id="btn-host-party">Host Multiplayer Party</button>
+
+      <label for="join-id-input" style="margin-top: 10px;">Or Join Friend's Party ID</label>
+      <input type="text" id="join-id-input" placeholder="Paste Host Party ID here..." />
+      <button class="action-btn btn-join" id="btn-join-party">Join Party</button>
+      <p id="status-msg" style="font-size: 0.85rem; color: #ffdd55; margin-top: 8px;"></p>
+    </div>
+  </div>
+
+  <script src="lobby.js"></script>
+</body>
+</html>
