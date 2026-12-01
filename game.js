@@ -24,24 +24,6 @@ document.getElementById('party-code-display').addEventListener('click', (e) => {
   alert('Party ID copied to clipboard!');
 });
 
-// Direct click-to-lock handler
-window.lockGameMouse = function () {
-  const pauseHint = document.getElementById('pause-hint');
-  if (pauseHint) pauseHint.style.display = 'none';
-
-  const target = renderer ? renderer.domElement : document.body;
-  if (target && target.requestPointerLock) {
-    try {
-      const promise = target.requestPointerLock();
-      if (promise && typeof promise.catch === 'function') {
-        promise.catch(() => {});
-      }
-    } catch (err) {
-      console.warn('PointerLock fallback active');
-    }
-  }
-};
-
 function updatePlayerListUI() {
   const listEl = document.getElementById('player-list');
   const names = [`🟢 ${player.username} (You)`];
@@ -105,7 +87,7 @@ function initEngine() {
   animate();
 }
 
-// --- 2. CONTROLS & RAYCASTING ---
+// --- 2. INSTANT CONTROLS & SILENT MOUSE LOCK ---
 const keys = {};
 function setupControls() {
   window.addEventListener('keydown', (e) => {
@@ -120,11 +102,8 @@ function setupControls() {
   });
   window.addEventListener('keyup', (e) => (keys[e.code] = false));
 
-  const pauseHint = document.getElementById('pause-hint');
-
   document.addEventListener('pointerlockchange', () => {
     isPointerLocked = Boolean(document.pointerLockElement);
-    pauseHint.style.display = isPointerLocked ? 'none' : 'block';
   });
 
   document.addEventListener('mousemove', (e) => {
@@ -139,11 +118,18 @@ function setupControls() {
   });
 
   window.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.panel') || e.target.closest('#pause-hint')) return;
+    if (e.target.closest('.panel')) return;
 
+    // Silently request pointer lock on first click without any overlay
     if (!isPointerLocked) {
-      window.lockGameMouse();
       isDraggingLook = true;
+      const target = renderer.domElement;
+      if (target && target.requestPointerLock) {
+        try {
+          const p = target.requestPointerLock();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (err) {}
+      }
     }
 
     const raycaster = new THREE.Raycaster();
@@ -276,5 +262,5 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Start the game immediately
+// Start the game immediately on load
 initEngine();
