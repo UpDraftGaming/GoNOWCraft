@@ -5,14 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoNOWCraft - Playing</title>
   <link rel="stylesheet" href="style.css" />
-  <!-- Load Three.js & PeerJS with defer so the page NEVER spins/hangs -->
-  <script defer src="https://unpkg.com"></script>
-  <script defer src="https://unpkg.com"></script>
-  <script defer src="network.js"></script>
-  <script defer src="world.js"></script>
-  <script defer src="game.js"></script>
+  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
+  <canvas id="game-canvas" style="position:fixed; inset:0; width:100vw; height:100vh; z-index:1;"></canvas>
 
   <div id="hud">
     <div id="top-bar">
@@ -32,7 +29,6 @@
     </div>
 
     <div id="crosshair">+</div>
-
     <div id="health-bar">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️ (20/20)</div>
 
     <div id="hotbar">
@@ -44,5 +40,8 @@
     </div>
   </div>
 
+  <script src="network.js"></script>
+  <script src="world.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>
