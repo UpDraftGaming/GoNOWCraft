@@ -10,10 +10,10 @@ let isDraggingLook = false;
 const player = {
   username: config.username,
   skinColor: config.skinColor,
-  pos: new THREE.Vector3(0, 18, 0),
+  pos: new THREE.Vector3(0, 11, 0),
   vel: new THREE.Vector3(0, 0, 0),
   yaw: 0,
-  pitch: 0,
+  pitch: -0.35, // Angled slightly downward so terrain is immediately in view
   onGround: false,
   selectedBlock: 'grass'
 };
@@ -33,8 +33,12 @@ function updatePlayerListUI() {
   listEl.innerHTML = 'Players:<br>' + names.join('<br>');
 }
 
-// --- 1. INITIALIZE 3D ENGINE IMMEDIATELY ---
 function initEngine() {
+  if (typeof THREE === 'undefined') {
+    alert('Three.js failed to load. Check your internet connection and refresh.');
+    return;
+  }
+
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
   scene.fog = new THREE.Fog(0x87ceeb, 20, 65);
@@ -42,9 +46,12 @@ function initEngine() {
   camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
   renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.domElement.style.position = 'fixed';
+  renderer.domElement.style.inset = '0';
+  renderer.domElement.style.zIndex = '1';
   document.body.appendChild(renderer.domElement);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
   const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
   dirLight.position.set(30, 50, 20);
   scene.add(dirLight);
@@ -87,7 +94,6 @@ function initEngine() {
   animate();
 }
 
-// --- 2. INSTANT CONTROLS & SILENT MOUSE LOCK ---
 const keys = {};
 function setupControls() {
   window.addEventListener('keydown', (e) => {
@@ -120,7 +126,6 @@ function setupControls() {
   window.addEventListener('mousedown', (e) => {
     if (e.target.closest('.panel')) return;
 
-    // Silently request pointer lock on first click without any overlay
     if (!isPointerLocked) {
       isDraggingLook = true;
       const target = renderer.domElement;
@@ -159,7 +164,6 @@ function setupControls() {
   });
 }
 
-// --- 3. COLLISION & PHYSICS ---
 function checkCollision(px, py, pz) {
   const minX = Math.floor(px - 0.3);
   const maxX = Math.floor(px + 0.3);
@@ -179,6 +183,13 @@ function checkCollision(px, py, pz) {
 }
 
 function updatePhysics(dt) {
+  // Optional Arrow-Key camera turning
+  const turnSpeed = 2.0;
+  if (keys['ArrowLeft']) player.yaw += turnSpeed * dt;
+  if (keys['ArrowRight']) player.yaw -= turnSpeed * dt;
+  if (keys['ArrowUp']) player.pitch = Math.min(Math.PI / 2 - 0.05, player.pitch + turnSpeed * dt);
+  if (keys['ArrowDown']) player.pitch = Math.max(-Math.PI / 2 + 0.05, player.pitch - turnSpeed * dt);
+
   const speed = 6.5;
   const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -215,7 +226,7 @@ function updatePhysics(dt) {
   }
 
   if (player.pos.y < -15) {
-    player.pos.set(0, 18, 0);
+    player.pos.set(0, 12, 0);
     player.vel.set(0, 0, 0);
   }
 
@@ -226,7 +237,6 @@ function updatePhysics(dt) {
     `${Math.round(player.pos.x)}, ${Math.round(player.pos.y)}, ${Math.round(player.pos.z)}`;
 }
 
-// --- 4. MAIN LOOP ---
 let worldTime = 0;
 let lastSyncTime = 0;
 let prevTime = performance.now();
@@ -262,5 +272,4 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Start the game immediately on load
 initEngine();
