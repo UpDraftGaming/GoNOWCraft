@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoNOWCraft - Playing</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <!-- Load Three.js & PeerJS with defer so the page NEVER spins/hangs -->
+  <script defer src="https://unpkg.com"></script>
+  <script defer src="https://unpkg.com"></script>
+  <script defer src="network.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="game.js"></script>
 </head>
 <body>
 
@@ -40,8 +44,5 @@
     </div>
   </div>
 
-  <script src="network.js"></script>
-  <script src="world.js"></script>
-  <script src="game.js"></script>
 </body>
 </html>
