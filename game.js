@@ -1,13 +1,8 @@
-window.addEventListener('DOMContentLoaded', () => {
+(function startGoNOWCraft() {
   const savedData = sessionStorage.getItem('gonowcraft_config');
   const config = savedData
     ? JSON.parse(savedData)
     : { username: 'Crafter', skinColor: '#3b82f6', mode: 'SOLO', hostId: '' };
-
-  if (typeof THREE === 'undefined') {
-    document.body.innerHTML = '<h2 style="color:white;padding:20px;">Erreur: Three.js n\'a pas pu charger. Vérifie ta connexion internet.</h2>';
-    return;
-  }
 
   const canvas = document.getElementById('game-canvas');
   const scene = new THREE.Scene();
@@ -40,16 +35,16 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('hud-mode').innerText = config.mode;
   document.getElementById('party-code-display').addEventListener('click', (e) => {
     navigator.clipboard.writeText(e.target.innerText);
-    alert('Party ID copié !');
+    alert('Party ID copied!');
   });
 
   function updatePlayerListUI() {
     const listEl = document.getElementById('player-list');
-    const names = [`🟢 ${player.username} (Toi)`];
+    const names = [`🟢 ${player.username} (You)`];
     if (world) {
       world.remotePlayers.forEach((p) => names.push(`🟢 ${p.username}`));
     }
-    listEl.innerHTML = 'Joueurs :<br>' + names.join('<br>');
+    listEl.innerHTML = 'Players:<br>' + names.join('<br>');
   }
 
   let world;
@@ -85,7 +80,7 @@ window.addEventListener('DOMContentLoaded', () => {
   network.init();
   updatePlayerListUI();
 
-  // --- CONTRÔLES ---
+  // --- CONTROLS ---
   const keys = {};
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
@@ -93,9 +88,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
       const slots = document.querySelectorAll('.slot');
       slots.forEach((s) => s.classList.remove('selected'));
-      if (slots[idx]) {
-        slots[idx].classList.add('selected');
-        player.selectedBlock = slots[idx].dataset.block;
+      const targetSlot = slots.item(idx);
+      if (targetSlot) {
+        targetSlot.classList.add('selected');
+        player.selectedBlock = targetSlot.dataset.block;
       }
     }
   });
@@ -125,8 +121,8 @@ window.addEventListener('DOMContentLoaded', () => {
     raycaster.far = 7;
 
     const hits = raycaster.intersectObjects(world.getBlockMeshes());
-    if (hits.length > 0) {
-      const hit = hits[0];
+    const hit = hits.at(0);
+    if (hit) {
       const { x, y, z } = hit.object.userData;
       if (e.button === 0) {
         world.removeBlock(x, y, z, true);
@@ -146,7 +142,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // --- PHYSIQUE ---
+  // --- PHYSICS ---
   function checkCollision(px, py, pz) {
     for (let x = Math.floor(px - 0.3); x <= Math.floor(px + 0.3); x++) {
       for (let y = Math.floor(py - 1.5); y <= Math.floor(py + 0.2); y++) {
@@ -168,7 +164,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const dt = Math.min((now - prevTime) / 1000, 0.1);
     prevTime = now;
 
-    // Rotation caméra aux flèches en plus de la souris
     if (keys['ArrowLeft']) player.yaw += 2.2 * dt;
     if (keys['ArrowRight']) player.yaw -= 2.2 * dt;
     if (keys['ArrowUp']) player.pitch = Math.min(1.4, player.pitch + 1.8 * dt);
@@ -224,7 +219,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const skyColor = new THREE.Color().setHSL(0.58, 0.6, 0.15 + dayFactor * 0.5);
     scene.background = skyColor;
     scene.fog.color = skyColor;
-    document.getElementById('hud-time').innerText = dayFactor > 0.35 ? '☀️ Jour' : '🌙 Nuit';
+    document.getElementById('hud-time').innerText = dayFactor > 0.35 ? '☀️ Day' : '🌙 Night';
 
     if (network.peer && now - lastSyncTime > 50) {
       lastSyncTime = now;
@@ -242,4 +237,4 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   animate();
-});
+})();
